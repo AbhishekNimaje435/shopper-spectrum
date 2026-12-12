@@ -2,7 +2,7 @@
 
 Online retail transaction data par customer segmentation (RFM + KMeans) aur item-based collaborative filtering product recommendation, ek Streamlit web app ke saath.
 
-**Live app:** <RENDER_URL>
+**Live app:** https://shopper-spectrum-ft9s.onrender.com
 
 > Ye app Render ke free tier par hai. 15 minute idle rehne ke baad ye sleep karti hai, to pehli baar load hone mein 30 se 60 second lag sakte hain.
 
@@ -15,7 +15,7 @@ Online retail transaction data par customer segmentation (RFM + KMeans) aur item
 
 Online Retail dataset (transactions, 2022-2023). Raw data mein 541,909 rows hain. Cleaning ke baad 392,692 rows, 4,338 customers, aur 18,532 invoices bache.
 
-Dataset ka link: <DATASET_LINK>
+Dataset link: https://archive.ics.uci.edu/dataset/352/online+retail
 
 ## Project Steps
 
@@ -55,7 +55,7 @@ shopper-spectrum/
 ## Local Setup
 
 ```bash
-git clone https://github.com/<GITHUB_USERNAME>/shopper-spectrum.git
+git clone https://github.com/AbhishekNimaje435/shopper-spectrum.git
 cd shopper-spectrum
 python -m venv venv
 venv\Scripts\activate          # Windows
@@ -65,9 +65,15 @@ streamlit run app.py
 
 Browser mein `http://localhost:8501` khulega.
 
+Notebook chalane ke liye extra libraries chahiye:
+
+```bash
+pip install matplotlib seaborn plotly jupyterlab
+```
+
 ## Notes
 
-- Dataset (`data/`) GitHub par nahi hai, kyunki wo `.gitignore` mein hai. Notebook chalane ke liye dataset ko `data/online_retail.csv` mein rakhna hoga.
+- Dataset (`data/`) GitHub par nahi hai, kyunki wo `.gitignore` mein hai. Notebook chalane ke liye dataset ko `data/online_retail.csv` mein rakhna hoga (encoding: `ISO-8859-1`).
 - Dec 2023 ka data partial hai (9 din), isliye monthly trend ke last point ko kam nahi samajhna chahiye.
 - PAPER CRAFT, LITTLE BIRDIE ek bulk-order outlier hai (80,995 units). Isko notebook mein explain kiya gaya hai.
 

@@ -6,10 +6,17 @@ Online retail transaction data par customer segmentation (RFM + KMeans) aur item
 
 > Ye app Render ke free tier par hai. 15 minute idle rehne ke baad ye sleep karti hai, to pehli baar load hone mein 30 se 60 second lag sakte hain.
 
+## Screenshots
+
+![Home](screenshots/home.png)
+![Customer Segmentation](screenshots/segmentation.png)
+![Product Recommendation](screenshots/recommendation.png)
+
 ## Features
 
 - **Customer Segmentation:** Recency, Frequency aur Monetary input karke customer ka segment predict karo (High-Value, Regular, Occasional, At-Risk).
-- **Product Recommender:** Product ka naam daalo, aur 5 similar products pao.
+- **Product Recommendation:** Dropdown mein product ka naam type karke search karo, select karo, aur 5 similar products pao. Exact spelling yaad rakhne ki zaroorat nahi.
+- **Analytics & Insights:** Segment share aur monthly revenue/orders ke charts.
 
 ## Dataset
 
@@ -43,10 +50,14 @@ k=4 par Silhouette score lagbhag 0.34 hai. Customer data mein natural groups saa
 
 ```
 shopper-spectrum/
-├── app.py                 # Streamlit app (Clustering + Recommendation)
-├── segment_model.pkl      # Scaler, KMeans model, label map
-├── recommender.pkl        # Top 5 similar products per product
-├── requirements.txt       # Python libraries
+├── app.py                  # Streamlit app (Home, Segmentation, Recommendation, Analytics, About)
+├── segment_model.pkl       # Scaler, KMeans model, label map
+├── recommender.pkl         # Top 5 similar products per product
+├── dashboard_stats.pkl     # Dashboard numbers (KPIs, monthly trend, segment counts)
+├── requirements.txt        # Python libraries
+├── .streamlit/
+│   └── config.toml         # Light theme aur toolbar settings
+├── screenshots/            # README ke liye app screenshots
 ├── notebooks/
 │   └── 01_eda_cleaning.ipynb
 └── README.md

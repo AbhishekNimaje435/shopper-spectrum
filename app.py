@@ -514,18 +514,27 @@ def show_recommendations(product_name):
 
 
 def recommendation_form(key_prefix):
+    products = sorted(rec["top5"].keys())
     with st.form(f"{key_prefix}_recommend"):
-        product_input = st.text_input(
-            "Product name", key=f"{key_prefix}_product",
-            placeholder="Enter product name, e.g. GREEN VINTAGE SPOT BEAKER")
-        submitted = st.form_submit_button("✨ Recommend", use_container_width=True)
+        product_input = st.selectbox(
+            "Product name",
+            options=products,
+            index=None,
+            placeholder="Product ka naam type karke search karo",
+            key=f"{key_prefix}_product",
+        )
+        submitted = st.form_submit_button(
+            "✨ Predict Recommendations", use_container_width=True
+        )
 
     if submitted:
-        show_recommendations(product_input)
+        if product_input is None:
+            st.warning("Pehle koi product select karo.")
+        else:
+            section_title(f"Products similar to: {product_input.title()}")
+            show_recommendations(product_input)
     else:
-        empty_state("Product ka naam daalo, aur top 5 similar products yahan dikhenge.")
-
-
+        empty_state("Product select karo, phir Predict Recommendations dabao.")
 # ---------------------------------------------------------
 # Sidebar
 # ---------------------------------------------------------

@@ -4,7 +4,6 @@ import os
 
 import joblib
 import numpy as np
-import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -39,6 +38,9 @@ PAGES = {
     "Analytics & Insights": "📊",
     "About Project": "ℹ️",
 }
+
+CHART_FONT = dict(family="Inter", size=12, color="#172044")
+CHART_GRID = "#e8edf8"
 
 
 # ---------------------------------------------------------
@@ -135,6 +137,7 @@ div[data-testid="stRadio"] [role="radiogroup"] label {
     padding: 11px 12px !important; min-height: 42px;
     border: 1px solid transparent !important; border-radius: 13px !important;
     background: transparent !important; cursor: pointer;
+    transition: background-color .2s ease;
 }
 div[data-testid="stRadio"] [role="radiogroup"] label > div:first-child { display: none !important; }
 div[data-testid="stRadio"] [role="radiogroup"] label:hover { background: #292d5b !important; }
@@ -152,22 +155,9 @@ div[data-testid="stRadio"] [role="radiogroup"] label p {
 }
 .version { text-align: center; color: #c5c5e5; font-size: 11px; margin-top: 10px; }
 
-/* ---------- Main area labels (always dark on light background) ---------- */
-div[data-testid="stNumberInput"] label p,
-div[data-testid="stTextInput"] label p,
-div[data-testid="stNumberInput"] label,
-div[data-testid="stTextInput"] label {
-    color: #101a45 !important; font-weight: 600 !important;
-}
-div[data-testid="stNumberInput"] input,
-div[data-testid="stTextInput"] input {
-    color: #101a45 !important; background: #fbfcff !important;
-}
-div[data-testid="stCaptionContainer"] p { color: #526084 !important; }
-
 /* ---------- Top bar ---------- */
 .topbar { height: 48px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.search-pill { background: #f2f4ff; border: 1px solid #dce2f7; border-radius: 25px;
+.search-pill { background: #ffffff; border: 1px solid #dce2f7; border-radius: 25px;
                padding: 10px 17px; color: #6e7898; font-size: 12px; width: 390px; }
 .status-pill { background: #f0fff8; border: 1px solid #ccefe0; color: #126d52;
                border-radius: 25px; padding: 10px 17px; font-size: 11px; font-weight: 800; }
@@ -187,9 +177,18 @@ div[data-testid="stCaptionContainer"] p { color: #526084 !important; }
 .hero-copy p { font-size: 13px; color: #1e2a59; margin: 0; }
 .hero-art { position: absolute; right: 0; top: 0; width: 50%; height: 100%; object-fit: cover; }
 
+/* ---------- Page header ---------- */
+.page-head { background: #ffffff; border: 1px solid #e0e6f8; border-radius: 17px;
+             padding: 18px 22px; margin-bottom: 14px; }
+.crumb { font-size: 11px; color: #7a84a6; font-weight: 600; letter-spacing: .3px; }
+.page-head h2 { font-size: 24px; font-weight: 850; color: #101a49; margin: 4px 0 2px; }
+.page-head p { font-size: 13px; color: #526084; margin: 0; }
+
 /* ---------- Metric cards ---------- */
 .metric { height: 105px; border-radius: 15px; border: 1px solid #dce3fa; padding: 13px 17px;
-          display: flex; align-items: center; gap: 15px; }
+          display: flex; align-items: center; gap: 15px;
+          transition: transform .2s ease, box-shadow .2s ease; }
+.metric:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(16,26,69,.07); }
 .metric.blue { background: linear-gradient(110deg, #f5f9ff, #e8f1ff); }
 .metric.green { background: linear-gradient(110deg, #f1fffa, #e0f8f1); }
 .metric.purple { background: linear-gradient(110deg, #fbf6ff, #f1e8ff); }
@@ -199,47 +198,102 @@ div[data-testid="stCaptionContainer"] p { color: #526084 !important; }
 .metric-label { font-size: 12px; color: #111a49; margin-top: 1px; }
 .metric-trend { font-size: 11px; font-weight: 800; color: #159b69; margin-top: 5px; }
 
-/* ---------- Panels ---------- */
+/* ---------- Panels, sections, cards ---------- */
 .panel { background: #ffffff; border: 1px solid #e0e6f8; border-radius: 17px;
-         padding: 16px 17px; margin-bottom: 10px; }
+         padding: 16px 18px; margin-bottom: 8px; box-shadow: 0 2px 10px rgba(16,26,69,.04); }
 .panel-head { display: flex; align-items: center; gap: 12px; }
 .panel-icon { font-size: 26px; }
 .panel-title { font-size: 17px; font-weight: 850; color: #101a49; }
-.panel-sub { font-size: 11px; color: #526084; margin-left: 38px; margin-top: 2px; }
+.panel-sub { font-size: 12px; color: #526084; margin-left: 38px; margin-top: 2px; }
 .section-gap { height: 12px; }
+.section-title { font-size: 14px; font-weight: 800; color: #101a49; margin: 10px 2px 6px; }
 
-/* ---------- Buttons ---------- */
+div[data-testid="stForm"] {
+    background: #ffffff; border: 1px solid #e0e6f8; border-radius: 17px;
+    padding: 18px 20px; box-shadow: 0 2px 10px rgba(16,26,69,.04);
+}
+div[data-testid="stPlotlyChart"] {
+    background: #ffffff; border: 1px solid #e0e6f8; border-radius: 17px;
+    padding: 10px 12px 4px; margin-bottom: 14px;
+}
+
+/* ---------- Inputs and buttons ---------- */
+div[data-testid="stNumberInput"] label p,
+div[data-testid="stTextInput"] label p,
+div[data-testid="stNumberInput"] label,
+div[data-testid="stTextInput"] label { color: #101a45 !important; font-weight: 600 !important; }
+div[data-testid="stNumberInput"] input,
+div[data-testid="stTextInput"] input { color: #101a45 !important; background: #fbfcff !important; }
+div[data-testid="stCaptionContainer"] p { color: #526084 !important; }
+
 .stButton > button, .stFormSubmitButton > button {
     height: 43px; border: 0; border-radius: 10px; color: white !important; font-weight: 800;
     background: linear-gradient(95deg, #a326ec, #0879ed); box-shadow: 0 5px 13px #7037dc35;
+    transition: filter .2s ease, transform .15s ease;
 }
 .stButton > button:hover, .stFormSubmitButton > button:hover { border: 0; filter: brightness(1.06); }
+.stFormSubmitButton > button:active { transform: scale(.98); }
 
-/* ---------- Results ---------- */
+/* ---------- Result card ---------- */
 .result { background: linear-gradient(100deg, #e3f9f1, #e1f3ff); border: 1px solid #c5eee0;
-          border-radius: 12px; padding: 12px 15px; margin-top: 10px; color: #087a56; }
-.result strong { font-size: 17px; }
-.result small { font-size: 11px; color: #3d6e67; }
-.recommendation-item { background: #fbfcff; border: 1px solid #dfe6fa; border-radius: 11px;
-                       padding: 12px 13px; margin: 7px 0; color: #17234e; font-size: 13px; }
-.recommendation-rank { display: inline-flex; align-items: center; justify-content: center;
-                       width: 25px; height: 25px; border-radius: 8px; background: #eee7ff;
-                       color: #7435d5; font-weight: 800; margin-right: 10px; }
+          border-radius: 14px; padding: 14px 16px; margin-top: 12px; color: #087a56; }
+.result-head { display: flex; align-items: center; gap: 8px; }
+.result-head small { font-size: 11px; color: #3d6e67; }
+.result strong { font-size: 18px; display: block; margin-top: 6px; }
+.result-desc { font-size: 12px; color: #3d6e67; margin-top: 4px; }
+.result-meta { font-size: 11px; color: #3d6e67; margin-top: 10px; padding-top: 8px;
+               border-top: 1px dashed #b5e6d3; }
+
+/* ---------- Empty state ---------- */
+.empty { border: 1.5px dashed #c9d3f0; border-radius: 14px; padding: 18px; text-align: center;
+         color: #6b7aa6; font-size: 12px; margin-top: 12px; background: #fbfcff; }
+
+/* ---------- Recommendation cards ---------- */
+.rec-card { background: #ffffff; border: 1px solid #dfe6fa; border-radius: 14px; padding: 14px;
+            min-height: 104px; display: flex; flex-direction: column; justify-content: space-between;
+            transition: transform .2s ease, box-shadow .2s ease; }
+.rec-card:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(16,26,69,.08); }
+.rec-rank { width: 26px; height: 26px; border-radius: 8px; color: #ffffff; font-weight: 800;
+            font-size: 12px; display: inline-flex; align-items: center; justify-content: center;
+            background: linear-gradient(100deg, #a326ec, #0879ed); }
+.rec-name { font-size: 13px; font-weight: 700; color: #17234e; margin-top: 10px; line-height: 1.35; }
 
 /* ---------- Insights ---------- */
 .legend-row { display: flex; align-items: center; gap: 9px; font-size: 12px;
               color: #15204c; margin: 11px 0; }
-.dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 .insights-box { background: linear-gradient(130deg, #f4eaff, #eee8ff); border: 1px solid #e3d7ff;
-                border-radius: 14px; padding: 13px; }
+                border-radius: 14px; padding: 14px; margin-top: 4px; }
 .insights-box h4 { font-size: 13px; color: #1a2051; margin: 0 0 10px; }
-.insights-box p { font-size: 11px; color: #18244f; line-height: 1.4; margin: 8px 0; }
+.insights-box p { font-size: 12px; color: #18244f; line-height: 1.45; margin: 8px 0; }
 .insights-box b { color: #1da77f; margin-right: 5px; }
 
-@media (max-width: 1000px) {
+/* ---------- Animation ---------- */
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+}
+.fade { animation: fadeUp .5s ease both; }
+.metric.fade:nth-child(2) { animation-delay: .05s; }
+.metric.fade:nth-child(3) { animation-delay: .1s; }
+.metric.fade:nth-child(4) { animation-delay: .15s; }
+@media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 768px) {
+    .block-container { padding: 10px 12px; }
+    .topbar { height: auto; flex-direction: column; align-items: stretch; gap: 10px; }
+    .search-pill { width: 100%; box-sizing: border-box; }
+    .topbar > div:last-child { justify-content: flex-start; flex-wrap: wrap; }
+    .hero { height: auto; padding: 20px; }
+    .hero-copy { width: 100%; padding: 0; }
     .hero-copy h1 { font-size: 30px; }
     .hero-copy h3 { font-size: 15px; }
-    .hero-art { opacity: 0.45; width: 58%; }
+    .hero-art { display: none; }
+    .metric { height: auto; min-height: 96px; }
+    .page-head h2 { font-size: 20px; }
 }
 </style>
 """,
@@ -258,47 +312,64 @@ def predict_segment(recency, frequency, monetary):
     return cluster, seg["label_map"][cluster]
 
 
-def show_recommendations(product_name):
-    key = product_name.upper().strip()
-    if not key:
-        st.warning("Pehle product ka naam likho.")
-        return
-    top5 = rec.get("top5", {})
-    if key not in top5:
-        st.error("Product nahi mila. Spelling check karo, aur dataset wala exact naam likho.")
-        return
-    st.markdown("**Top 5 similar products**")
-    for rank, product in enumerate(top5[key][:5], start=1):
-        st.markdown(
-            f'<div class="recommendation-item">'
-            f'<span class="recommendation-rank">{rank}</span>'
-            f'{html.escape(str(product))}</div>',
-            unsafe_allow_html=True,
-        )
-
-
 # ---------------------------------------------------------
 # Components
 # ---------------------------------------------------------
 
-def panel(icon, title, subtitle):
+def page_header(title, subtitle):
     st.markdown(
-        f'<div class="panel"><div class="panel-head">'
-        f'<span class="panel-icon">{icon}</span>'
-        f'<span class="panel-title">{title}</span></div>'
-        f'<div class="panel-sub">{subtitle}</div></div>',
+        f'<div class="page-head fade">'
+        f'<div class="crumb">Shopper Spectrum / {html.escape(title)}</div>'
+        f'<h2>{html.escape(title)}</h2>'
+        f'<p>{html.escape(subtitle)}</p></div>',
         unsafe_allow_html=True,
     )
+
+
+def panel(icon, title, subtitle):
+    st.markdown(
+        f'<div class="panel fade"><div class="panel-head">'
+        f'<span class="panel-icon">{icon}</span>'
+        f'<span class="panel-title">{html.escape(title)}</span></div>'
+        f'<div class="panel-sub">{html.escape(subtitle)}</div></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def section_title(text):
+    st.markdown(f'<div class="section-title">{html.escape(text)}</div>', unsafe_allow_html=True)
+
+
+def empty_state(text):
+    st.markdown(f'<div class="empty">{html.escape(text)}</div>', unsafe_allow_html=True)
 
 
 def metric_card(theme, icon, value, label, trend=""):
     trend_html = f'<div class="metric-trend">↑ {html.escape(trend)}</div>' if trend else ""
     st.markdown(
-        f'<div class="metric {theme}"><div class="metric-icon">{icon}</div>'
+        f'<div class="metric {theme} fade"><div class="metric-icon">{icon}</div>'
         f'<div><div class="metric-value">{value}</div>'
         f'<div class="metric-label">{label}</div>{trend_html}</div></div>',
         unsafe_allow_html=True,
     )
+
+
+def style_figure(fig, height):
+    fig.update_layout(
+        height=height,
+        margin=dict(l=8, r=8, t=36, b=8),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=CHART_FONT,
+        hoverlabel=dict(bgcolor="#ffffff", font=dict(family="Inter", size=12, color="#101a45")),
+        legend=dict(orientation="h", y=1.1, x=0, xanchor="left",
+                    font=dict(size=12, color="#172044")),
+    )
+    fig.update_xaxes(showgrid=False, linecolor=CHART_GRID,
+                     tickfont=dict(size=11, color="#526084"))
+    fig.update_yaxes(gridcolor=CHART_GRID, zeroline=False,
+                     tickfont=dict(size=11, color="#526084"))
+    return fig
 
 
 def sales_figure():
@@ -306,38 +377,54 @@ def sales_figure():
     fig.add_trace(go.Scatter(
         x=MONTHS, y=REVENUE_M, name="Revenue (£)", mode="lines+markers",
         line=dict(color="#1677ed", width=3, shape="spline"),
-        fill="tozeroy", fillcolor="rgba(22,119,237,.10)"))
+        marker=dict(size=7),
+        fill="tozeroy", fillcolor="rgba(22,119,237,.10)",
+        hovertemplate="%{x}<br>Revenue: £%{y:,.0f}<extra></extra>"))
     fig.add_trace(go.Scatter(
         x=MONTHS, y=ORDERS_M, name="Orders", mode="lines+markers", yaxis="y2",
-        line=dict(color="#a52eea", width=3, shape="spline")))
+        line=dict(color="#a52eea", width=3, shape="spline"),
+        marker=dict(size=7),
+        hovertemplate="%{x}<br>Orders: %{y:,}<extra></extra>"))
     fig.update_layout(
-        height=245, margin=dict(l=0, r=4, t=8, b=0),
-        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="white",
-        font=dict(family="Inter", size=10, color="#172044"),
-        legend=dict(orientation="h", y=1.12, x=0.55),
-        yaxis=dict(title="Revenue (£)", tickprefix="£", gridcolor="#e8edf8", rangemode="tozero"),
-        yaxis2=dict(title="Orders", overlaying="y", side="right", showgrid=False, rangemode="tozero"),
-        xaxis=dict(gridcolor="#edf0f8"),
+        yaxis=dict(title="Revenue (£)", tickprefix="£", rangemode="tozero",
+                   gridcolor=CHART_GRID, zeroline=False),
+        yaxis2=dict(title="Orders", overlaying="y", side="right", showgrid=False,
+                    zeroline=False, rangemode="tozero",
+                    tickfont=dict(size=11, color="#526084")),
     )
-    return fig
+    return style_figure(fig, height=260)
 
 
 def donut_figure():
     fig = go.Figure(go.Pie(
         labels=SEGMENTS,
         values=[stats["segments"][s] for s in SEGMENTS],
-        hole=0.64, sort=False, textinfo="none",
-        marker=dict(colors=[SEG_COLORS[s] for s in SEGMENTS], line=dict(color="white", width=2)),
-        hovertemplate="%{label}: %{value} customers<extra></extra>",
+        hole=0.66, sort=False, textinfo="none",
+        marker=dict(colors=[SEG_COLORS[s] for s in SEGMENTS], line=dict(color="white", width=3)),
+        hovertemplate="%{label}: %{value:,} customers<extra></extra>",
     ))
     fig.update_layout(
-        height=190, margin=dict(l=0, r=0, t=0, b=0), showlegend=False,
+        height=200, margin=dict(l=0, r=0, t=0, b=0), showlegend=False,
         paper_bgcolor="rgba(0,0,0,0)",
         annotations=[dict(
-            text=f"<b>{len(SEGMENTS)}</b><br><span style='font-size:10px'>Segments</span>",
-            x=0.5, y=0.5, showarrow=False, font=dict(size=22, color="#101a49"))],
+            text=f"<b>{len(SEGMENTS)}</b><br><span style='font-size:11px'>Segments</span>",
+            x=0.5, y=0.5, showarrow=False, font=dict(size=24, color="#101a49"))],
     )
     return fig
+
+
+def share_figure():
+    fig = go.Figure(go.Bar(
+        x=SEGMENTS,
+        y=[SHARE[s] for s in SEGMENTS],
+        marker=dict(color=[SEG_COLORS[s] for s in SEGMENTS], cornerradius=8),
+        text=[f"{SHARE[s]:.1f}%" for s in SEGMENTS],
+        textposition="outside",
+        hovertemplate="%{x}: %{y:.1f}%<extra></extra>",
+    ))
+    fig.update_yaxes(title_text="Share of customers (%)",
+                     range=[0, max(SHARE.values()) * 1.25])
+    return style_figure(fig, height=260)
 
 
 def legend_rows():
@@ -353,13 +440,31 @@ def insights_box():
     hv_share = stats["hv_share"] * 100
     items = [
         f"High-Value customers total revenue ka <b>{hv_share:.1f}%</b> dete hain.",
-        f"At-Risk customers: <b>{stats['segments']['At-Risk']:,}</b>. Retention campaign ka target yahi group hai.",
+        f"At-Risk customers: <b>{stats['segments']['At-Risk']:,}</b>. "
+        "Retention campaign ka target yahi group hai.",
     ]
     if GROWTH_TXT:
         items.append(f"Revenue trend: <b>{html.escape(GROWTH_TXT)}</b>.")
     body = "".join(f"<p><b>✓</b>{i}</p>" for i in items)
-    st.markdown(f'<div class="insights-box"><h4>✨ &nbsp; Key Insights</h4>{body}</div>',
-                unsafe_allow_html=True)
+    st.markdown(
+        f'<div class="insights-box"><h4>✨ &nbsp; Key Insights</h4>{body}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def result_card(label, cluster):
+    color = SEG_COLORS.get(label, "#1687f8")
+    share = SHARE.get(label, 0.0)
+    st.markdown(
+        f'<div class="result">'
+        f'<div class="result-head"><span class="dot" style="background:{color}"></span>'
+        f'<small>This customer belongs to</small></div>'
+        f'<strong>{html.escape(str(label))} Customer</strong>'
+        f'<div class="result-desc">{html.escape(SEG_DESC.get(label, ""))}</div>'
+        f'<div class="result-meta">Ye segment dataset ke {share:.1f}% customers ka hai '
+        f'(cluster {cluster})</div></div>',
+        unsafe_allow_html=True,
+    )
 
 
 def segmentation_form(key_prefix):
@@ -375,12 +480,35 @@ def segmentation_form(key_prefix):
             monetary = st.number_input("Monetary (£)", min_value=0.0, value=500.0,
                                        step=10.0, key=f"{key_prefix}_mon")
         submitted = st.form_submit_button("✨ Predict Segment", use_container_width=True)
+
     if submitted:
         cluster, label = predict_segment(recency, frequency, monetary)
-        st.markdown(
-            f'<div class="result"><small>This customer belongs to:</small><br>'
-            f'<strong>{html.escape(str(label))} Customer</strong><br>'
-            f'<small>{SEG_DESC.get(label, "")}</small></div>',
+        result_card(label, cluster)
+    else:
+        empty_state("Recency, Frequency aur Monetary values daalo, phir Predict Segment dabao.")
+
+
+def show_recommendations(product_name):
+    key = product_name.upper().strip()
+    if not key:
+        st.warning("Pehle product ka naam likho.")
+        return
+    top5 = rec.get("top5", {})
+    if key not in top5:
+        st.error("Product nahi mila. Spelling check karo, aur dataset wala exact naam likho.")
+        return
+
+    items = top5[key][:5]
+    if not items:
+        st.info("Is product ke liye recommendation available nahi hai.")
+        return
+
+    section_title("Top 5 similar products")
+    cols = st.columns(len(items), gap="small")
+    for col, (rank, product) in zip(cols, enumerate(items, start=1)):
+        col.markdown(
+            f'<div class="rec-card"><span class="rec-rank">{rank}</span>'
+            f'<div class="rec-name">{html.escape(str(product).title())}</div></div>',
             unsafe_allow_html=True,
         )
 
@@ -391,12 +519,15 @@ def recommendation_form(key_prefix):
             "Product name", key=f"{key_prefix}_product",
             placeholder="Enter product name, e.g. GREEN VINTAGE SPOT BEAKER")
         submitted = st.form_submit_button("✨ Recommend", use_container_width=True)
+
     if submitted:
         show_recommendations(product_input)
+    else:
+        empty_state("Product ka naam daalo, aur top 5 similar products yahan dikhenge.")
 
 
 # ---------------------------------------------------------
-# Sidebar (native Streamlit sidebar)
+# Sidebar
 # ---------------------------------------------------------
 
 with st.sidebar:
@@ -455,7 +586,7 @@ if page == "Home":
     hero_img_html = f'<img class="hero-art" src="{hero_img}">' if hero_img else ""
     st.markdown(
         f"""
-        <div class="hero">
+        <div class="hero fade">
             <div class="hero-copy">
                 <h1>Welcome to<br><span>Shopper Spectrum</span></h1>
                 <h3>Customer Segmentation and Product Recommendations</h3>
@@ -500,36 +631,38 @@ if page == "Home":
 
 # ----- CUSTOMER SEGMENTATION (sidebar only) -----
 elif page == "Customer Segmentation":
-    panel("👥", "Customer Segmentation",
-          "Enter RFM values to predict a customer segment")
+    page_header("Customer Segmentation",
+                "Enter RFM values to predict a customer segment")
     segmentation_form("page")
 
 # ----- PRODUCT RECOMMENDATION (sidebar only) -----
 elif page == "Product Recommendation":
-    panel("🛒", "Product Recommendations",
-          "Enter an existing product name to find similar products")
+    page_header("Product Recommendation",
+                "Enter an existing product name to find similar products")
     recommendation_form("page")
 
 # ----- ANALYTICS -----
 elif page == "Analytics & Insights":
-    panel("📊", "Analytics & Insights", "Customer segment share from the trained model")
-    share_df = pd.DataFrame({"Share (%)": [SHARE[s] for s in SEGMENTS]}, index=SEGMENTS)
-    st.bar_chart(share_df)
+    page_header("Analytics & Insights",
+                "Segment share and monthly trend from the trained model and dataset")
+    section_title("Segment share")
+    st.plotly_chart(share_figure(), use_container_width=True,
+                    config={"displayModeBar": False})
+    section_title("Monthly revenue and orders")
     st.plotly_chart(sales_figure(), use_container_width=True,
                     config={"displayModeBar": False})
 
 # ----- ABOUT -----
 else:
+    page_header("About Project", "Project overview and technology used")
     st.markdown(
         """
-        <div class="panel">
-            <div class="panel-head">
-                <span class="panel-icon">ℹ️</span>
-                <span class="panel-title">About Shopper Spectrum</span>
-            </div>
-            <p>Shopper Spectrum combines RFM customer segmentation using KMeans
+        <div class="panel fade">
+            <p style="font-size:13px;color:#18244f;line-height:1.6;">
+            Shopper Spectrum combines RFM customer segmentation using KMeans
             with item-based collaborative filtering for product recommendations.</p>
-            <p><b>Technology:</b> Python · Streamlit · NumPy · scikit-learn · Joblib · Plotly</p>
+            <p style="font-size:13px;color:#18244f;line-height:1.6;">
+            <b>Technology:</b> Python · Streamlit · NumPy · scikit-learn · Joblib · Plotly</p>
         </div>
         """,
         unsafe_allow_html=True,

@@ -47,6 +47,11 @@ CHART_GRID = "#e8edf8"
 # Helpers
 # ---------------------------------------------------------
 
+def clean_name(text):
+    """Extra spaces hatakar uppercase karta hai, taaki lookup match ho."""
+    return " ".join(str(text).split()).upper()
+
+
 def asset_path(stem):
     for ext in (".webp", ".png", ".jpg", ".jpeg"):
         path = os.path.join(ASSETS, stem + ext)
@@ -68,8 +73,17 @@ def image_data_uri(stem):
 @st.cache_resource
 def load_artifacts():
     seg = joblib.load(os.path.join(ROOT, "segment_model.pkl"))
-    rec = joblib.load(os.path.join(ROOT, "recommender.pkl"))
+    raw_rec = joblib.load(os.path.join(ROOT, "recommender.pkl"))
     stats = joblib.load(os.path.join(ROOT, "dashboard_stats.pkl"))
+
+    # Product names clean karo: dataset mein extra spaces hain
+    cleaned = {}
+    for key, similar in raw_rec["top5"].items():
+        ckey = clean_name(key)
+        if ckey not in cleaned:
+            cleaned[ckey] = [clean_name(p) for p in similar[:5]]
+    rec = {"top5": cleaned}
+
     return seg, rec, stats
 
 
@@ -220,8 +234,10 @@ div[data-testid="stPlotlyChart"] {
 /* ---------- Inputs and buttons ---------- */
 div[data-testid="stNumberInput"] label p,
 div[data-testid="stTextInput"] label p,
+div[data-testid="stSelectbox"] label p,
 div[data-testid="stNumberInput"] label,
-div[data-testid="stTextInput"] label { color: #101a45 !important; font-weight: 600 !important; }
+div[data-testid="stTextInput"] label,
+div[data-testid="stSelectbox"] label { color: #101a45 !important; font-weight: 600 !important; }
 div[data-testid="stNumberInput"] input,
 div[data-testid="stTextInput"] input { color: #101a45 !important; background: #fbfcff !important; }
 div[data-testid="stCaptionContainer"] p { color: #526084 !important; }
@@ -274,9 +290,6 @@ div[data-testid="stCaptionContainer"] p { color: #526084 !important; }
     to { opacity: 1; transform: none; }
 }
 .fade { animation: fadeUp .5s ease both; }
-.metric.fade:nth-child(2) { animation-delay: .05s; }
-.metric.fade:nth-child(3) { animation-delay: .1s; }
-.metric.fade:nth-child(4) { animation-delay: .15s; }
 @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
 }
@@ -310,6 +323,13 @@ def predict_segment(recency, frequency, monetary):
     scaled = seg["scaler"].transform(np.log1p(raw))
     cluster = int(seg["kmeans"].predict(scaled)[0])
     return cluster, seg["label_map"][cluster]
+
+
+def find_product_key(name):
+    if not name:
+        return None
+    key = clean_name(name)
+    return key if key in rec["top5"] else None
 
 
 # ---------------------------------------------------------
@@ -489,16 +509,12 @@ def segmentation_form(key_prefix):
 
 
 def show_recommendations(product_name):
-    key = product_name.upper().strip()
-    if not key:
-        st.warning("Pehle product ka naam likho.")
-        return
-    top5 = rec.get("top5", {})
-    if key not in top5:
-        st.error("Product nahi mila. Spelling check karo, aur dataset wala exact naam likho.")
+    key = find_product_key(product_name)
+    if key is None:
+        st.error("Product nahi mila. Dropdown se product dobara select karo.")
         return
 
-    items = top5[key][:5]
+    items = rec["top5"][key]
     if not items:
         st.info("Is product ke liye recommendation available nahi hai.")
         return
@@ -508,7 +524,7 @@ def show_recommendations(product_name):
     for col, (rank, product) in zip(cols, enumerate(items, start=1)):
         col.markdown(
             f'<div class="rec-card"><span class="rec-rank">{rank}</span>'
-            f'<div class="rec-name">{html.escape(str(product).title())}</div></div>',
+            f'<div class="rec-name">{html.escape(product.title())}</div></div>',
             unsafe_allow_html=True,
         )
 
@@ -535,6 +551,8 @@ def recommendation_form(key_prefix):
             show_recommendations(product_input)
     else:
         empty_state("Product select karo, phir Predict Recommendations dabao.")
+
+
 # ---------------------------------------------------------
 # Sidebar
 # ---------------------------------------------------------
@@ -589,7 +607,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# ----- HOME: hero, KPIs, sales overview, insights only -----
+# ----- HOME -----
 if page == "Home":
     hero_img = image_data_uri("hero_art")
     hero_img_html = f'<img class="hero-art" src="{hero_img}">' if hero_img else ""
@@ -638,16 +656,16 @@ if page == "Home":
             legend_rows()
         insights_box()
 
-# ----- CUSTOMER SEGMENTATION (sidebar only) -----
+# ----- CUSTOMER SEGMENTATION -----
 elif page == "Customer Segmentation":
     page_header("Customer Segmentation",
                 "Enter RFM values to predict a customer segment")
     segmentation_form("page")
 
-# ----- PRODUCT RECOMMENDATION (sidebar only) -----
+# ----- PRODUCT RECOMMENDATION -----
 elif page == "Product Recommendation":
     page_header("Product Recommendation",
-                "Enter an existing product name to find similar products")
+                "Dropdown mein product search karke select karo, phir top 5 similar products pao")
     recommendation_form("page")
 
 # ----- ANALYTICS -----

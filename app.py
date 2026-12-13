@@ -48,7 +48,7 @@ CHART_GRID = "#e8edf8"
 # ---------------------------------------------------------
 
 def clean_name(text):
-    """Extra spaces hatakar uppercase karta hai, taaki lookup match ho."""
+    """Remove extra spaces and uppercase, so lookups match."""
     return " ".join(str(text).split()).upper()
 
 
@@ -76,7 +76,7 @@ def load_artifacts():
     raw_rec = joblib.load(os.path.join(ROOT, "recommender.pkl"))
     stats = joblib.load(os.path.join(ROOT, "dashboard_stats.pkl"))
 
-    # Product names clean karo: dataset mein extra spaces hain
+    # The dataset has extra spaces in product names, so clean the keys once
     cleaned = {}
     for key, similar in raw_rec["top5"].items():
         ckey = clean_name(key)
@@ -91,8 +91,8 @@ try:
     seg, rec, stats = load_artifacts()
 except Exception as exc:
     st.error(
-        "Model ya stats files load nahi hui. segment_model.pkl, recommender.pkl "
-        "aur dashboard_stats.pkl app.py ke saath same folder mein honi chahiye."
+        "Model or stats files could not be loaded. Keep segment_model.pkl, "
+        "recommender.pkl and dashboard_stats.pkl in the same folder as app.py."
     )
     st.caption(f"Detail: {type(exc).__name__}: {exc}")
     st.stop()
@@ -459,9 +459,9 @@ def legend_rows():
 def insights_box():
     hv_share = stats["hv_share"] * 100
     items = [
-        f"High-Value customers total revenue ka <b>{hv_share:.1f}%</b> dete hain.",
+        f"High-Value customers generate <b>{hv_share:.1f}%</b> of total revenue.",
         f"At-Risk customers: <b>{stats['segments']['At-Risk']:,}</b>. "
-        "Retention campaign ka target yahi group hai.",
+        "This group is the main target for retention campaigns.",
     ]
     if GROWTH_TXT:
         items.append(f"Revenue trend: <b>{html.escape(GROWTH_TXT)}</b>.")
@@ -481,7 +481,7 @@ def result_card(label, cluster):
         f'<small>This customer belongs to</small></div>'
         f'<strong>{html.escape(str(label))} Customer</strong>'
         f'<div class="result-desc">{html.escape(SEG_DESC.get(label, ""))}</div>'
-        f'<div class="result-meta">Ye segment dataset ke {share:.1f}% customers ka hai '
+        f'<div class="result-meta">This segment is {share:.1f}% of dataset customers '
         f'(cluster {cluster})</div></div>',
         unsafe_allow_html=True,
     )
@@ -505,18 +505,18 @@ def segmentation_form(key_prefix):
         cluster, label = predict_segment(recency, frequency, monetary)
         result_card(label, cluster)
     else:
-        empty_state("Recency, Frequency aur Monetary values daalo, phir Predict Segment dabao.")
+        empty_state("Enter Recency, Frequency and Monetary values, then click Predict Segment.")
 
 
 def show_recommendations(product_name):
     key = find_product_key(product_name)
     if key is None:
-        st.error("Product nahi mila. Dropdown se product dobara select karo.")
+        st.error("Product not found. Please select it again from the dropdown.")
         return
 
     items = rec["top5"][key]
     if not items:
-        st.info("Is product ke liye recommendation available nahi hai.")
+        st.info("No recommendations are available for this product.")
         return
 
     section_title("Top 5 similar products")
@@ -536,7 +536,7 @@ def recommendation_form(key_prefix):
             "Product name",
             options=products,
             index=None,
-            placeholder="Product ka naam type karke search karo",
+            placeholder="Type to search a product",
             key=f"{key_prefix}_product",
         )
         submitted = st.form_submit_button(
@@ -545,12 +545,12 @@ def recommendation_form(key_prefix):
 
     if submitted:
         if product_input is None:
-            st.warning("Pehle koi product select karo.")
+            st.warning("Please select a product first.")
         else:
             section_title(f"Products similar to: {product_input.title()}")
             show_recommendations(product_input)
     else:
-        empty_state("Product select karo, phir Predict Recommendations dabao.")
+        empty_state("Select a product, then click Predict Recommendations.")
 
 
 # ---------------------------------------------------------
@@ -644,7 +644,7 @@ if page == "Home":
               f"Monthly revenue and orders, {MONTHS[0]} to {MONTHS[-1]}")
         st.plotly_chart(sales_figure(), use_container_width=True,
                         config={"displayModeBar": False})
-        st.caption(f"{MONTHS[-1]} ka data partial ho sakta hai, isliye us point ko kam samjho.")
+        st.caption(f"{MONTHS[-1]} data may be partial, so treat the last point with caution.")
 
     with right:
         panel("💡", "Customer Insights", "Share of customers in each segment")
@@ -665,7 +665,7 @@ elif page == "Customer Segmentation":
 # ----- PRODUCT RECOMMENDATION -----
 elif page == "Product Recommendation":
     page_header("Product Recommendation",
-                "Dropdown mein product search karke select karo, phir top 5 similar products pao")
+                "Search and select a product from the dropdown to see its top 5 similar products.")
     recommendation_form("page")
 
 # ----- ANALYTICS -----
